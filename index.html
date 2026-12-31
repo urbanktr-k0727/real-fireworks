@@ -1688,7 +1688,7 @@ window.HANABI = window.HANABI || {};
             vec3 toL = uLightPos[i].xyz - cameraPosition;
             float D2 = dot(toL, toL);
             float c = max(dot(d, toL) / sqrt(D2), 0.0);
-            col += uLightCol[i] / (D2 + uLightPos[i].w) * (0.006 + 0.11 * pow(c, 8.0) + 0.5 * pow(c, 90.0)) * (uHaze * 9000.0);
+            col += uLightCol[i] / (D2 + uLightPos[i].w) * (0.0025 + 0.07 * pow(c, 8.0) + 0.5 * pow(c, 90.0)) * (uHaze * 9000.0);
           }
           float cl = cloudAt(d, uClouds);
           if (cl > 0.0) {
@@ -3789,6 +3789,7 @@ window.HANABI = window.HANABI || {};
     s.trail = opts.trail ? (opts.trail < 2 ? opts.trail * 2.1 : opts.trail) : 0
     s.head = opts.head !== false
     s.noLamp = !!opts.noLamp
+    s.swell = !!opts.swell
     s.headSize = opts.headSize == null ? 2.4 : opts.headSize
     s.recipe = opts.recipe || 0
     s.wx = wind.x * 0.28
@@ -4090,11 +4091,11 @@ window.HANABI = window.HANABI || {};
       friction: 0.15, life: 0.06 * flare, color: recipe.flash, radius: bloom * 1.05 * flashK, bright: 3.2 * flashK,
       hot: 1, kind: 'flash', head: false, fadeDur: 0.38 * flare * (0.85 + 0.3 * flarePower)
     })
-    // 空気ごと光って見える、大きくやわらかい光の玉。
+    // 開いた直後、強い光がふわっと広がって0.5秒ほど届く。そのあいだ、あたりも照らされる。
     spawnSpark({
       x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z,
-      friction: 0.15, life: 0.04 * flare, color: [1, 0.9, 0.78], radius: bloom * 2.6 * flashK, bright: 0.5 * flashK,
-      hot: 1, kind: 'flash', head: false, fadeDur: 0.26 * flare, noLamp: true
+      friction: 0.15, life: 0.07 * flare, color: [1, 0.9, 0.78], radius: bloom * 2.7 * flashK, bright: 1.15 * flashK,
+      hot: 1, kind: 'flash', head: false, fadeDur: 0.52 * flare, swell: true
     })
     skyFlash = Math.min(3.2, skyFlash + 1.1 * flarePower)
     const orient = recipe.layers.some(layer => layer.shape === 'ring' || layer.shape === 'fan') ? randomFrame() : null
@@ -4815,8 +4816,10 @@ window.HANABI = window.HANABI || {};
       if (s.kind === 'flash') {
         if (fade <= 0.01) continue
         const p = at(s, s.age)
-        const k = s.bright * fade * fade
-        fx.flash(p.x, p.y, p.z, s.radius * (0.75 + 0.25 * (1 - fade)), s.r * k, s.g * k, s.b * k, s.seed)
+        // ふわっと届く光は、広がりながらゆっくり消える。
+        const k = s.bright * (s.swell ? Math.pow(fade, 1.4) * Math.min(1, s.age / 0.05 + 0.35) : fade * fade)
+        const grow = s.swell ? 0.55 + 0.6 * (1 - fade) : 0.75 + 0.25 * (1 - fade)
+        fx.flash(p.x, p.y, p.z, s.radius * grow, s.r * k, s.g * k, s.b * k, s.seed)
         const w = k * s.radius * s.radius * 2.2
         if (!s.noLamp) lamps.push({ x: p.x, y: p.y, z: p.z, r: s.r * w, g: s.g * w, b: s.b * w, s: s.radius * s.radius + 200, w })
         continue
@@ -4860,7 +4863,8 @@ window.HANABI = window.HANABI || {};
       const even = 1 / Math.pow(0.12 + 0.3 * r + 0.55 * g + 0.15 * b, 0.35)
       const tail = s.trail > 0
       const power = shine * even * (s.kind === 'shell' ? 5 : tail ? 3.4 * s.bright : 3.6 * s.bright)
-      const size = tail ? 6.2 + s.radius * 2 : 4.2 + s.headSize * 0.95
+      // 星そのものは小さな点。大きく見せるのは尾とにじみに任せる。
+      const size = (tail ? 6.2 + s.radius * 2 : 4.2 + s.headSize * 0.95) * (s.kind === 'shell' ? 1 : 0.66)
       const vary = 0.75 + 0.5 * s.seed
       fx.head(p.x, p.y, p.z, size * (0.85 + 0.3 * s.seed), r * power * vary, g * power * vary, b * power * vary, s.seed)
 
@@ -4911,7 +4915,7 @@ window.HANABI = window.HANABI || {};
     updateWind(elapsed)
     H.shared.uTime.value = elapsed
     H.shared.uWind.value.set(wind.x, wind.y, wind.z)
-    skyFlash = Math.max(0, skyFlash - dt * 2.7)
+    skyFlash = Math.max(0, skyFlash - dt * 2.0)
     fanCooldown = Math.max(0, fanCooldown - dt)
 
     if (fanQueue) {
