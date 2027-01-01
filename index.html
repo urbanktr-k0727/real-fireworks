@@ -172,7 +172,7 @@
   .kb-row.r1 { margin-left: 11px; }
   .kb-row.r2 { margin-left: 19px; }
   .kb-row.r3 { margin-left: 34px; }
-  .kb-row.r4 { margin-left: 78px; }
+  .kb-row.r4 { margin-left: 14px; }
   .kb-arrows .kb-row { justify-content: center; }
   .cap {
     box-sizing: border-box;
@@ -190,6 +190,7 @@
   .cap b { display: block; font-weight: 400; font-size: 9px; }
   .cap i { display: block; margin-top: 3px; font-style: normal; font-size: 9px; letter-spacing: -0.04em; }
   .cap.space { width: 130px; }
+  .cap.shift { width: 62px; }
   .cap.used {
     border-color: rgba(255, 226, 190, 0.34);
     background: rgba(8, 8, 14, 0.5);
@@ -3494,6 +3495,13 @@ window.HANABI = window.HANABI || {};
     }
   }
 
+  // 何度も向きを変えて飛ぶ星。turns 回ぶんを入れ子にして作る。
+  function turning(turns, spec) {
+    let next = null
+    for (let i = 0; i < turns; i++) next = Object.assign({ turn: true, count: 1 }, spec, { nidan: next })
+    return next
+  }
+
   const SENRIN_COLORS = [
     [1, 0.55, 0.12],
     [1, 0.14, 0.18],
@@ -3733,6 +3741,93 @@ window.HANABI = window.HANABI || {};
         }
       ]
     },
+    // ---- ここから、実在する玉名をもとに足した種類 ----
+    {
+      // 変化菊: 尾を引く菊で、花びらの先の色が変わる。
+      name: '変化菊', gauge: 8, flash: [1, 0.9, 0.7],
+      layers: [
+        { shape: 'sphere', count: 320, speed: 62, jitter: 0.05, friction: 1.8, life: 3.0, fadeDur: 0.9, trail: 0.6, color: [1, 0.62, 0.16], crown: [0.3, 0.55, 1], radius: 0.38, bright: 1.15, hot: 0.5, crackle: 0.04 }
+      ]
+    },
+    {
+      // ダリヤ: 牡丹のうち、ひときわ明るい星を使うもの。
+      name: 'ダリヤ', gauge: 6, flash: [1, 0.85, 0.9],
+      layers: [
+        { shape: 'sphere', count: 96, speed: 56, jitter: 0.05, friction: 2.0, life: 2.5, fadeDur: 0.7, trail: 0, headSize: 8.4, color: [1, 0.2, 0.34], radius: 0.5, bright: 2.7, hot: 0.75, crackle: 0 }
+      ]
+    },
+    {
+      // 彩色柳: 色のついた柳。色が変わりながら垂れ落ちる。
+      name: '彩色柳', gauge: 10, flash: [1, 0.7, 0.8],
+      layers: [
+        { shape: 'sphere', count: 170, speed: 24, jitter: 0.12, friction: 0.72, life: 11, fadeDur: 2.9, trail: 3.4, color: [1, 0.3, 0.5], crown: [0.4, 0.62, 1], radius: 0.28, bright: 1, hot: 0.15, crackle: 0 }
+      ]
+    },
+    {
+      // 八重芯: 親星の内側に芯が二重に入り、三重の輪に見える。
+      name: '八重芯', gauge: 10, flash: [1, 0.9, 0.75],
+      layers: [
+        { shape: 'sphere', count: 50, speed: 20, jitter: 0.04, friction: 2.6, life: 2.0, fadeDur: 0.6, trail: 0, headSize: 4.6, color: [0.4, 0.6, 1], radius: 0.3, bright: 1.7, hot: 0.5, crackle: 0 },
+        { shape: 'sphere', count: 120, speed: 40, jitter: 0.04, friction: 2.1, life: 2.5, fadeDur: 0.7, trail: 0, headSize: 5, color: [1, 0.2, 0.26], radius: 0.32, bright: 1.6, hot: 0.5, crackle: 0 },
+        { shape: 'sphere', count: 420, speed: 62, jitter: 0.04, friction: 1.75, life: 3.1, fadeDur: 0.95, trail: 0.7, color: [1, 0.62, 0.16], crown: [0.3, 0.9, 0.5], radius: 0.34, bright: 1.1, hot: 0.42, crackle: 0.04 }
+      ]
+    },
+    {
+      // 三重芯: 芯が三重。親星と合わせて四重の輪になる。
+      name: '三重芯', gauge: 20, flash: [1, 0.92, 0.8],
+      layers: [
+        { shape: 'sphere', count: 50, speed: 15, jitter: 0.04, friction: 2.8, life: 1.9, fadeDur: 0.6, trail: 0, headSize: 4.4, color: [1, 0.95, 0.8], radius: 0.3, bright: 1.8, hot: 0.6, crackle: 0 },
+        { shape: 'sphere', count: 110, speed: 30, jitter: 0.04, friction: 2.4, life: 2.3, fadeDur: 0.65, trail: 0, headSize: 4.8, color: [0.35, 0.55, 1], radius: 0.3, bright: 1.7, hot: 0.5, crackle: 0 },
+        { shape: 'sphere', count: 200, speed: 46, jitter: 0.04, friction: 2.05, life: 2.7, fadeDur: 0.75, trail: 0, headSize: 5, color: [0.3, 0.95, 0.45], radius: 0.32, bright: 1.6, hot: 0.5, crackle: 0 },
+        { shape: 'sphere', count: 700, speed: 62, jitter: 0.04, friction: 1.75, life: 3.2, fadeDur: 1.0, trail: 0.72, color: [1, 0.62, 0.16], crown: [1, 0.12, 0.16], radius: 0.34, bright: 1.1, hot: 0.42, crackle: 0.04 }
+      ]
+    },
+    {
+      // 万華鏡: 星が束になって開き、束ごとに色が違う。
+      name: '万華鏡', gauge: 8, flash: [0.95, 0.9, 1],
+      layers: [
+        { shape: 'mangekyo', count: 288, petals: 18, speed: 58, friction: 1.9, life: 2.7, fadeDur: 0.8, trail: 0.3, headSize: 4.2, colors: [[1, 0.2, 0.3], [0.3, 0.55, 1], [0.3, 0.95, 0.45], [1, 0.8, 0.25], [0.85, 0.4, 1], [0.9, 0.95, 1]], color: [1, 0.8, 0.5], radius: 0.32, bright: 1.45, hot: 0.4 }
+      ]
+    },
+    {
+      // 蜂: 回りながら不規則に飛びまわる。
+      name: '蜂', gauge: 5, hold: 2.9, poka: true, flash: [1, 0.85, 0.5], sound: 'crackle',
+      layers: [
+        { shape: 'sphere', count: 44, speed: 26, jitter: 0.3, friction: 2.4, life: 0.75, fadeDur: 0.06, trail: 0.42, color: [1, 0.72, 0.2], radius: 0.28, bright: 1.3, hot: 0.4, crackle: 0, nidan: turning(6, { speed: 30, friction: 2.6, life: 0.62, trail: 0.42, headSize: 3, color: [1, 0.72, 0.2], radius: 0.28, bright: 1.3, hot: 0.3, fadeDur: 0.06 }) }
+      ]
+    },
+    {
+      // 飛遊星: 明るい星が、ゆっくり向きを変えながら漂う。
+      name: '飛遊星', gauge: 6, hold: 4.8, poka: true, flash: [0.9, 0.95, 1],
+      layers: [
+        { shape: 'sphere', count: 30, speed: 30, jitter: 0.25, friction: 1.6, life: 1.5, fadeDur: 0.1, trail: 0, headSize: 6.2, color: [0.85, 0.93, 1], radius: 0.36, bright: 2, hot: 0.5, crackle: 0, nidan: turning(3, { speed: 17, friction: 1.4, life: 1.7, trail: 0, headSize: 6.2, color: [0.85, 0.93, 1], radius: 0.36, bright: 2, hot: 0.2, fadeDur: 0.1 }) }
+      ]
+    },
+    {
+      // ポカ物の速さ: 小さな雷(紙筒、直径約2cm・約15g)を、弱い割り薬が毎秒25〜35mで放り出す。
+      // 空気抵抗は 0.5×1.2×1.0×3.1e-4×v²÷0.015 ≒ 0.0124v²。導火線が燃える約1.0〜1.3秒のあいだに進むのは
+      // (1/0.0124)×ln(1+0.0124×v×t) で、5号(25m/s・1.0秒)は約22m、8号(35m/s・1.3秒)は約36m。
+      // 下の friction 0.35 は、この距離に合うように置いた値。life×0.46 が鳴るまでの時間。
+      // 花雷: 強い光と雷のような音。光と一緒に火の粉を散らす。
+      name: '花雷', gauge: 5, hold: 2.0, poka: true, flash: [1, 0.98, 0.92], sound: 'crackle',
+      layers: [
+        { shape: 'sphere', count: 34, speed: 25, jitter: 0.35, friction: 0.35, life: 2.2, fadeDur: 0.05, trail: 0.2, color: [1, 0.9, 0.7], radius: 0.24, bright: 0.9, hot: 0.4, crackle: 0, nidan: { turn: true, count: 7, speed: 11, friction: 3, life: 0.22, trail: 0.12, headSize: 9, color: [1, 0.97, 0.9], radius: 0.5, bright: 3.4, hot: 1, fadeDur: 0.16 } }
+      ]
+    },
+    {
+      // 万雷: 花雷がたくさん、いっせいに開く。
+      name: '万雷', gauge: 8, hold: 2.5, poka: true, flash: [1, 0.98, 0.92], sound: 'crackle',
+      layers: [
+        { shape: 'sphere', count: 120, speed: 35, jitter: 0.4, friction: 0.35, life: 2.8, fadeDur: 0.05, trail: 0.2, color: [1, 0.9, 0.7], radius: 0.24, bright: 0.9, hot: 0.4, crackle: 0, nidan: { turn: true, count: 7, speed: 11, friction: 3, life: 0.22, trail: 0.12, headSize: 9, color: [1, 0.97, 0.9], radius: 0.5, bright: 3.4, hot: 1, fadeDur: 0.16 } }
+      ]
+    },
+    {
+      // 型物の蝶。
+      name: '蝶', gauge: 5, flash: [0.8, 0.85, 1],
+      layers: [
+        { shape: 'pattern', pattern: 'butterfly', speed: 50, jitter: 0.012, friction: 3.05, life: 3.0, fadeDur: 1.0, color: [0.4, 0.6, 1], radius: 0.32, bright: 1.25, hot: 0.35, crackle: 0 }
+      ]
+    },
     coreRecipe(15, 720),
     coreRecipe(20, 1000),
     coreRecipe(30, 1400),
@@ -3812,6 +3907,12 @@ window.HANABI = window.HANABI || {};
     recipe.layers.forEach(layer => {
       radius = Math.max(radius, travelRadius(layer.speed, layer.friction, bloomTime(layer)))
     })
+    // ポカ物(花雷、万雷、蜂、飛遊星)は、玉を割る火薬が弱い。割物のように玉の大きさいっぱいまでは広がらないので、
+    // 書いてある速さをそのまま使う(下の「ポカ物の速さ」を参照)。
+    if (recipe.poka) {
+      recipe.bloomRadius = Math.max(20, radius)
+      return
+    }
     const k = (gauge.diameter * 0.5) / radius
     recipe.layers.forEach(layer => {
       scaleSpeeds(layer, k)
@@ -4083,6 +4184,26 @@ window.HANABI = window.HANABI || {};
       }
       return pts
     }
+    if (name === 'butterfly') {
+      // 蝶。羽は蝶形曲線、まん中に胴と触角。
+      const wing = [0.35, 0.6, 1]
+      const edge = [1, 0.4, 0.7]
+      const body = [1, 0.82, 0.3]
+      const raw = []
+      let max = 0
+      for (let i = 0; i < 150; i++) {
+        const t = (i / 150) * Math.PI * 2
+        const r = Math.exp(Math.sin(t)) - 2 * Math.cos(4 * t) + Math.pow(Math.sin((2 * t - Math.PI) / 24), 5)
+        const px = Math.sin(t) * r
+        const py = Math.cos(t) * r
+        raw.push({ x: px, y: py, color: r > 2.2 ? edge : wing })
+        max = Math.max(max, Math.hypot(px, py))
+      }
+      const pts = raw.map(q => ({ x: q.x / max, y: q.y / max + 0.1, z: 0, color: q.color }))
+      for (let i = 0; i <= 10; i++) pts.push({ x: 0, y: -0.28 + i * 0.05, z: 0, color: body, bright: 1.5 })
+      for (const side of [-1, 1]) for (let i = 1; i <= 5; i++) pts.push({ x: side * i * 0.045, y: 0.24 + i * 0.07, z: 0, color: body })
+      return pts
+    }
     if (name === 'heart') {
       const color = [1, 0.28, 0.45]
       const raw = []
@@ -4260,6 +4381,35 @@ window.HANABI = window.HANABI || {};
       burstSenrin(x, y, z, pvx, pvy, pvz, layer, group)
       return
     }
+    if (layer.shape === 'mangekyo') {
+      // 万華鏡。星がいくつかの束にまとまって開き、束ごとに色が違う。
+      const petals = layer.petals || 16
+      const per = Math.round(layer.count / petals)
+      for (let n = 0; n < petals; n++) {
+        const axis = onSphere()
+        const color = layer.colors[n % layer.colors.length]
+        for (let k = 0; k < per; k++) {
+          const d = inBall()
+          const dx = axis.x + d.x * 0.17
+          const dy = axis.y + d.y * 0.17
+          const dz = axis.z + d.z * 0.17
+          const len = Math.hypot(dx, dy, dz)
+          const speed = layer.speed * (0.8 + Math.random() * 0.28) / len
+          const vx = pvx * 0.22 + dx * speed
+          const vy = pvy * 0.22 + dy * speed
+          const vz = pvz * 0.22 + dz * speed
+          spawnSpark({
+            x, y, z, vx, vy, vz,
+            friction: layer.friction * (0.94 + Math.random() * 0.12),
+            life: layer.life * (0.9 + Math.random() * 0.2),
+            color: tint(color), radius: layer.radius, bright: layer.bright, hot: layer.hot,
+            fadeDur: layer.fadeDur, trail: layer.trail || 0, group, headSize: layer.headSize
+          })
+          if (k === 0) spawnShapeSmoke(x, y, z, vx, vy, vz, layer)
+        }
+      }
+      return
+    }
     const smokeEvery = Math.max(4, Math.round(layer.count / 34))
     for (let i = 0; i < layer.count; i++) {
       const dir = burstDirection(layer.shape, frame)
@@ -4304,11 +4454,11 @@ window.HANABI = window.HANABI || {};
     const shaped = recipe.layers.some(layer => layer.shape === 'pattern')
     const senrin = recipe.layers.some(layer => layer.shape === 'senrin')
     const flarePower = Math.pow(Math.max(40, gauge.diameter) / 280, 0.85)
-    const flashK = (shaped ? 0.62 : 1) * flarePower
+    const flashK = (shaped ? 0.62 : recipe.poka ? 0.45 : 1) * flarePower
     const flare = senrin ? 2.6 : 1
     const bloom = recipe.bloomRadius || 40
     const group = newGroup()
-    addNote(p.x, p.y, p.z, recipe.name + ' ' + gauge.label, Math.max.apply(null, recipe.layers.map(layer => (layer.life || 2) * 1.08)) + (senrin ? 2.2 : 0.7), bloom)
+    addNote(p.x, p.y, p.z, recipe.name + ' ' + gauge.label, recipe.hold || Math.max.apply(null, recipe.layers.map(layer => (layer.life || 2) * 1.08)) + (senrin ? 2.2 : 0.7), bloom)
     spawnSpark({
       x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z,
       friction: 0.2, life: 0.055 * flare, color: [1, 0.94, 0.84], radius: bloom * 0.42 * flashK, bright: 46 * flashK,
@@ -4341,6 +4491,7 @@ window.HANABI = window.HANABI || {};
     const outer = recipe.layers[recipe.layers.length - 1]
     if (senrin) queueSound(p.x, p.y, p.z, 'senrin', bloom * 2, outer.life * 0.92)
     else if (outer.trail > 2) queueSound(p.x, p.y - bloom * 0.4, p.z, 'sizzle', bloom * 2, 1.6)
+    else if (recipe.sound) queueSound(p.x, p.y, p.z, recipe.sound, bloom * 2, outer.life * 0.8)
     else if (recipe.layers.some(layer => layer.crackle > 0.07)) queueSound(p.x, p.y, p.z, 'crackle', bloom * 2, outer.life * 0.62)
     if (autoOn && gauge && gauge.height >= 250 && fanCooldown <= 0 && !fanQueue && Math.random() < 0.62) {
       launchSparkFan()
@@ -4609,9 +4760,9 @@ window.HANABI = window.HANABI || {};
       const speed = spec.speed * (0.75 + Math.random() * 0.5)
       spawnSpark({
         x: p.x, y: p.y, z: p.z,
-        vx: v.x + dir.x * speed,
-        vy: v.y + dir.y * speed,
-        vz: v.z + dir.z * speed,
+        vx: v.x * (spec.turn ? 0.3 : 1) + dir.x * speed,
+        vy: v.y * (spec.turn ? 0.3 : 1) + dir.y * speed,
+        vz: v.z * (spec.turn ? 0.3 : 1) + dir.z * speed,
         friction: spec.friction,
         life: spec.life * (0.8 + Math.random() * 0.35),
         color: tint(spec.color),
@@ -4774,7 +4925,7 @@ window.HANABI = window.HANABI || {};
       if (autoOn) setAuto(false)
       cycle(recipeSelect, key === ']' ? 1 : -1)
       labelEl.textContent = recipeSelect.options[recipeSelect.selectedIndex].textContent
-    } else if (key === ' ') document.getElementById('fire').click()
+    } else if (key === ' ' || key === 'shift') document.getElementById('fire').click()
     else if (key === 'l') setNotes(!notesOn)
     else if (key === 'k') keyboardEl.classList.toggle('off')
     else return false
@@ -4841,7 +4992,7 @@ window.HANABI = window.HANABI || {};
     ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
     ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.']
   ]
-  const KEY_COMMON = { 1: '川', 2: '海', 3: '街', 4: '湖', v: '天気', n: '箇所', c: '視点', p: '自動', m: '音', ',': '音小', '.': '音大', '[': '前の玉', ']': '次の玉', k: '表示', l: '名前', ' ': '打ち上げ' }
+  const KEY_COMMON = { 1: '川', 2: '海', 3: '街', 4: '湖', v: '天気', n: '箇所', c: '視点', p: '自動', m: '音', ',': '音小', '.': '音大', '[': '前の玉', ']': '次の玉', k: '表示', l: '名前', ' ': '打ち上げ', shift: '打ち上げ' }
   const KEY_VIEW = {
     stand: { arrowup: '上', arrowdown: '下', arrowleft: '左', arrowright: '右', w: '上', s: '下', a: '左', d: '右', z: '寄る', x: '引く' },
     drone: { w: '前', s: '後', a: '左', d: '右', t: '上昇', g: '下降', q: '左向', e: '右向', r: '上向', f: '下向', z: '寄る', x: '引く' },
@@ -4867,6 +5018,7 @@ window.HANABI = window.HANABI || {};
     })
     const bottom = document.createElement('div')
     bottom.className = 'kb-row r4'
+    bottom.appendChild(cap('shift', 'Shift', 'shift'))
     bottom.appendChild(cap(' ', 'Space', 'space'))
     main.appendChild(bottom)
     const arrows = document.createElement('div')
@@ -4940,7 +5092,8 @@ window.HANABI = window.HANABI || {};
   })
   autoBtn.addEventListener('click', () => setAuto(!autoOn))
   document.getElementById('fire').addEventListener('click', () => {
-    launch(siteX() + (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 6, Number(recipeSelect.value))
+    // 自動のあいだは玉も箇所もおまかせ。自動を止めたら、選んだ玉を上げる。
+    launch(siteX() + (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 6, autoOn ? undefined : Number(recipeSelect.value))
   })
 
   window.addEventListener('contextmenu', event => event.preventDefault())
@@ -5273,7 +5426,9 @@ window.HANABI = window.HANABI || {};
       if (s.nidan && !s.nidanDone && s.age > s.life * 0.46) {
         s.nidanDone = true
         spawnChildren(s, s.nidan)
-        s.life = s.age + 0.45
+        // turn は向きを変えて飛び続ける星。元の星はその場で消える。
+        s.life = s.age + (s.nidan.turn ? 0.02 : 0.45)
+        if (s.nidan.turn) s.fadeDur = 0.06
         s.endAt = s.life
       }
       if (s.crackle > 0 && !s.crackleRolled && s.age > s.life * 0.2) {
