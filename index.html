@@ -2328,8 +2328,22 @@ window.HANABI = window.HANABI || {};
         uniform float uChop;
         uniform float uMoon;
         uniform vec3 uMoonDir;
-        vec2 wave(vec2 p, vec2 dir, float scale, float speed) {
-          return texture2D(uNoise, p / scale + dir * uTime * speed / scale).rg - 0.5;
+        vec2 turn(vec2 p, float a) {
+          float c = cos(a), s = sin(a);
+          return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+        }
+        // 1枚の模様を並べると、上から見たときに格子が見える。
+        // 向きと大きさの違う2枚を、場所ごとに割合を変えて混ぜ、同じ並びを出さない。
+        vec2 wave(vec2 p, float ang, vec2 dir, float scale, float speed, float m) {
+          vec2 move = dir * uTime * speed / scale;
+          vec2 a = texture2D(uNoise, turn(p, ang) / scale + move).rg - 0.5;
+          vec2 b = texture2D(uNoise, turn(p, ang + 2.3) / (scale * 1.17) + vec2(0.37, 0.71) + move.yx).rg - 0.5;
+          float w = mix(0.3, 0.7, smoothstep(0.35, 0.65, m));
+          return (a * w + b * (1.0 - w)) / sqrt(w * w + (1.0 - w) * (1.0 - w));
+        }
+        // 1画素に入る水面の広さが波より大きくなると、波は粒として見えない。残す割合を返す。
+        float keep(float foot, float scale) {
+          return 1.0 - smoothstep(0.25, 1.5, foot / (scale * 0.25));
         }
         vec3 glint(vec3 V, vec2 slope, vec3 L, float rough) {
           vec3 h = normalize(L + V);
@@ -2342,14 +2356,22 @@ window.HANABI = window.HANABI || {};
           float dist = length(toCam);
           vec3 V = toCam / dist;
           vec2 p = vWorld.xz;
-          vec2 slope = wave(p, vec2(0.8, 0.5), 23.0, 1.7) * 0.34
-            + wave(p.yx, vec2(-0.6, 0.8), 61.0, 3.1) * 0.3
-            + wave(p, vec2(0.3, -0.9), 7.3, 0.9) * 0.3
-            + wave(p.yx, vec2(0.9, 0.2), 211.0, 5.0) * 0.18;
-          slope *= uChop;
-          // 遠くの波は画素より細かくなる。見えない分は粗さとして扱う。
-          float lost = smoothstep(60.0, 900.0, dist);
-          float rough = uChop * mix(0.05, 0.115, lost);
+          vec3 m1 = texture2D(uNoise, turn(p, 0.7) / 1730.0 + uTime * 0.0006).rgb;
+          vec3 m2 = texture2D(uNoise, turn(p, 2.1) / 547.0 - uTime * 0.0011).rgb;
+          // 風の当たる帯と凪いだ帯。
+          float gustN = texture2D(uNoise, turn(p, 1.25) / 4300.0 + vec2(uTime * 0.0009, 0.0)).g * 0.6 + m1.b * 0.4;
+          float gust = mix(0.5, 1.32, smoothstep(0.34, 0.66, gustN));
+          float foot = sqrt(length(dFdx(p)) * length(dFdy(p)));
+          float k1 = keep(foot, 23.0), k2 = keep(foot, 61.0), k3 = keep(foot, 7.3), k4 = keep(foot, 211.0);
+          vec2 slope = wave(p, 0.41, vec2(0.8, 0.5), 23.0, 1.7, m2.r) * 0.34 * k1
+            + wave(p.yx, 1.13, vec2(-0.6, 0.8), 61.0, 3.1, m2.g) * 0.3 * k2
+            + wave(p, 1.93, vec2(0.3, -0.9), 7.3, 0.9, m2.b) * 0.3 * k3
+            + wave(p.yx, 2.71, vec2(0.9, 0.2), 211.0, 5.0, m1.r) * 0.18 * k4;
+          float chop = uChop * gust;
+          slope *= chop;
+          // 画素より細かくなって見えない波は、粗さとして扱う。
+          float lost = (0.1156 * (1.0 - k1 * k1) + 0.09 * (1.0 - k2 * k2) + 0.09 * (1.0 - k3 * k3) + 0.0324 * (1.0 - k4 * k4)) / 0.328;
+          float rough = chop * mix(0.05, 0.115, sqrt(lost));
           vec2 uv = gl_FragCoord.xy / uRes;
           float jitter = h12(gl_FragCoord.xy + fract(uTime) * 91.0);
           vec3 mirror = vec3(0.0);
@@ -2372,14 +2394,14 @@ window.HANABI = window.HANABI || {};
             vec3 l = uLightPos[i].xyz - vWorld;
             float d2 = dot(l, l) + uLightPos[i].w;
             float wide = sqrt(uLightPos[i].w / d2);
-            float r = 0.075 + uChop * 0.085 + wide * 0.2;
+            float r = 0.075 + chop * (0.085 + 0.07 * lost) + wide * 0.2;
             fire += uLightCol[i] / d2 * glint(V, slope * 1.5, normalize(l), r);
             // 水中と細かい泡で散る分。
             fire += uLightCol[i] / d2 * 0.012;
           }
           col += fire * (0.35 + 2.2 * fres);
           if (uMoon > 0.0) {
-            col += vec3(1.0, 0.92, 0.78) * uMoon * glint(V, slope * 1.5, uMoonDir, 0.07 + 0.03 * uChop) * (0.02 + 0.2 * fres);
+            col += vec3(1.0, 0.92, 0.78) * uMoon * glint(V, slope * 1.5, uMoonDir, 0.07 + chop * (0.03 + 0.09 * lost)) * (0.02 + 0.2 * fres);
           }
           gl_FragColor = vec4(hazed(col, vWorld), 1.0);
         }
@@ -5047,7 +5069,7 @@ window.HANABI = window.HANABI || {};
       keyCaps[key].classList.toggle('used', !!text)
       keyCaps[key].classList.toggle('view', !!view[key])
     }
-    hint.textContent = camMode === 'heli' ? 'ヘリで周回しています。視線とズームは自動で変わります' : ''
+    hint.textContent = ''
   }
   function setAuto(on) {
     autoOn = on
